@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astra Exchange</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:14px;background:#0d0b24;color:#eeecff;font:15px/1.45 system-ui,sans-serif}
+main{max-width:440px;margin:auto}h1{font-size:20px}i{color:#ffc857;font-style:normal}
+.hero{background:linear-gradient(140deg,#1b1550,#3d2a9c);border-radius:24px 24px 24px 6px;padding:20px}
+.hero b{display:block;font-size:34px}
+label{display:block;margin-top:14px}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;border-radius:12px;border:1px solid #2d2963;background:#181540;color:#eeecff;margin-top:4px}
+button{margin-top:18px;background:#ffc857;color:#201700;border:0;font-weight:700}
+section{display:none}section.on{display:block}
+.card{background:#181540;border:1px solid #2d2963;border-radius:16px;padding:14px;margin-top:12px}
+.row{display:flex;gap:8px}.row button{margin-top:8px}
+.q{background:#181540;color:#eeecff;border:1px solid #2d2963}
+main{padding-bottom:70px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#181540}
+nav button{margin:0;border-radius:0;background:none;color:#a29ecb;padding:16px 4px}
+nav button[aria-current="true"]{color:#ffc857}
+</style></head><body><main>
+<h1><i>✦</i> Astra Exchange</h1>
+<section id="swap" class="on">
+<div class="hero">Вы получите<b id="rub">0 ₽</b><span id="rate"></span></div>
+<label>Отдаёте, USDT (минимум 12)<input id="usdt" type="number" inputmode="decimal"></label>
+<div class="row"><button class="q">12</button><button class="q">50</button><button class="q">100</button><button class="q">500</button></div>
+<label>Телефон для СБП<input id="phone" type="tel" placeholder="+7"></label>
+<label>Банк<select id="bank"><option>Сбербанк</option><option>Т-Банк</option><option>Альфа-Банк</option><option>ВТБ</option></select></label>
+<label>Ссылка на чек CryptoBot или xRocket<input id="cheque" type="url" placeholder="https://t.me/send?start=..."></label>
+<button id="go">Отправить заявку</button>
+<p id="msg" role="status"></p>
+<div class="card"><b>Как проходит обмен</b><br>1. Создайте чек в CryptoBot или xRocket.<br>2. Отправьте заявку.<br>3. После проверки получите рубли по СБП.</div>
+</section>
+<section id="orders"><div id="list"></div></section>
+<section id="me">
+<div class="card">Выплаченных заявок: <b id="cnt">0</b></div>
+<div class="card">Получено рублей: <b id="sum">0</b></div>
+<div class="card"><b>Когда придут рубли?</b><br>После проверки чека администратором.</div>
+<div class="card"><b>Как обновить список?</b><br>Закройте приложение, отправьте боту /start и откройте снова.</div>
+</section>
+</main>
+<nav><button data-t="swap" aria-current="true">⇄ Обмен</button><button data-t="orders">☰ Заявки</button><button data-t="me">✦ Профиль</button></nav>
+<script>
+const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
+const params=new URLSearchParams(location.search),rate=Number(params.get('rate'))||92;
+if(tg){tg.ready();tg.expand()}
+$('cnt').textContent=Number(params.get('cnt'))||0;
+$('sum').textContent=(Number(params.get('sum'))||0).toLocaleString('ru-RU');
+let orders=[];try{orders=JSON.parse(params.get('orders'))||[]}catch(e){}
+for(const [id,usdt,rub,status] of orders){const d=document.createElement('div');d.className='card';d.textContent='№'+id+': '+usdt+' USDT = '+rub+' ₽, '+status;$('list').append(d)}
+if(!orders.length)$('list').innerHTML='<div class="card">Заявок пока нет.</div>';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b));scrollTo(0,0)});
+document.querySelectorAll('.q').forEach(b=>b.onclick=()=>{$('usdt').value=b.textContent;$('usdt').oninput()});
+$('rate').textContent='Курс: 1 USDT = '+rate+' ₽';
+$('usdt').oninput=()=>$('rub').textContent=(Math.max(0,+$('usdt').value)*rate).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+$('go').onclick=()=>{
+ const d={usdt:+$('usdt').value,phone:$('phone').value.replace(/\D/g,''),bank:$('bank').value,cheque:$('cheque').value.trim()};
+ const err=!(d.usdt>=12)?'Введите не меньше 12 USDT.':d.phone.length!==11?'Введите телефон из 11 цифр.':!/^https:\/\/t\.me\/(send|CryptoBot|xrocket)\?start=[\w-]+$/i.test(d.cheque)?'Вставьте ссылку на чек.':!tg||!tg.initDataUnsafe?'Откройте приложение из бота.':'';
+ if(err){$('msg').textContent=err;return}
+ tg.sendData(JSON.stringify(d));
+};
+</script></body></html>
